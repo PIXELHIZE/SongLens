@@ -33,6 +33,7 @@ jobs:
           "$app/Contents/Resources/audiotee" --help
           "$app/Contents/Resources/whisper/whisper-cli" --help
           node scripts/check-mac-app.cjs "$app"
+          node scripts/check-mac-audio.cjs "$app"
       - uses: actions/upload-artifact@v4
         with:
           name: SongLens-macOS-${{ matrix.arch }}
