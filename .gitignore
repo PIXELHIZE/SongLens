@@ -1,0 +1,7 @@
+node_modules/
+dist/
+vendor/whisper/*.bin
+vendor/whisper/*.dll
+vendor/whisper/*.exe
+vendor/whisper/.engine-version
+*.part
