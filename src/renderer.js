@@ -9,6 +9,11 @@ const feedback = get('settings-feedback');
 const form = get('settings-form');
 const surface = new URLSearchParams(location.search).get('surface') === 'overlay' ? 'overlay' : 'desktop';
 document.body.dataset.surface = surface;
+const mac = window.songLens.platform === 'darwin';
+if (mac) {
+  document.body.dataset.platform = 'mac';
+  get('login-setting').querySelector('span').textContent = '로그인 시 자동 시작';
+}
 
 const messages = {
   idle: ['지금 흐르는 음악'],
@@ -20,10 +25,11 @@ const messages = {
   transcribing: ['가사 듣는 중'],
   lyrics: ['가사로 찾는 중'],
   'lyrics-network': ['가사 검색에 연결할 수 없어요', '잠시 후 다시 시도해 주세요.'],
-  'lyrics-model': ['가사를 추출할 수 없어요', 'Windows의 Visual C++ x64 런타임과 앱 파일을 확인해 주세요.'],
+  'lyrics-model': ['가사를 추출할 수 없어요', mac ? '앱의 가사 인식 엔진과 모델 파일을 확인해 주세요.' : 'Windows의 Visual C++ x64 런타임과 앱 파일을 확인해 주세요.'],
   'lyrics-timeout': ['가사 추출이 오래 걸려요', '보컬이 선명한 구간에서 다시 시도해 보세요.'],
   cancelled: ['검색을 취소했어요'],
-  silent: ['재생 소리가 들리지 않아요', '음악을 재생한 뒤 다시 찾아보세요.'],
+  silent: ['재생 소리가 들리지 않아요', mac ? '음악 재생과 시스템 오디오 녹음 권한을 확인해 주세요.' : '음악을 재생한 뒤 다시 찾아보세요.'],
+  'mac-audio': ['시스템 오디오를 열 수 없어요', '시스템 설정에서 SongLens의 시스템 오디오 녹음을 허용한 뒤 다시 열어 주세요.'],
   device: ['출력 장치를 열 수 없어요', '스피커나 이어폰 연결을 확인해 주세요.'],
   'no-match': ['곡을 찾지 못했어요', '멜로디가 선명한 구간에서 다시 검색해 보세요.'],
   'rate-limit': ['잠시 후 다시 검색해 주세요', 'Shazam 요청이 제한됐어요.'],

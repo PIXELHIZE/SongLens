@@ -4,4 +4,7 @@ vendor/whisper/*.bin
 vendor/whisper/*.dll
 vendor/whisper/*.exe
 vendor/whisper/.engine-version
+vendor/whisper/.mac-engine-version
+vendor/whisper/whisper-cli
+.DS_Store
 *.part

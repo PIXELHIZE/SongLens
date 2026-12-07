@@ -36,4 +36,5 @@ async function prepare() {
     await fs.rm(staging, { recursive: true, force: true });
   }
 }
-prepare().catch(error => { console.error(error.message); process.exitCode = 1; });
+const build = process.platform === 'darwin' ? require('./prepare-mac-engine.cjs') : prepare;
+build().catch(error => { console.error(error.message); process.exitCode = 1; });

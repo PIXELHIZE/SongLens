@@ -1,8 +1,8 @@
 {
   "name": "songlens",
   "productName": "SongLens",
-  "version": "1.7.0",
-  "description": "Identify music playing on your Windows PC",
+  "version": "1.8.0",
+  "description": "Identify music playing on Windows and macOS",
   "author": "SongLens",
   "license": "MIT",
   "private": true,
@@ -12,22 +12,26 @@
     "prestart": "node scripts/prepare-engine.cjs",
     "start": "electron .",
     "prepackage:win": "node scripts/prepare-engine.cjs",
-    "package:win": "electron-builder --win portable --x64"
+    "package:win": "electron-builder --win portable --x64 --publish never",
+    "prepackage:mac": "node scripts/prepare-engine.cjs",
+    "package:mac": "electron-builder --mac zip --publish never"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.0",
     "gsap": "3.15.1",
     "kuromoji": "0.1.2",
-    "loopback-capture": "5.0.0",
     "shazamio-api": "1.0.0"
   },
+  "optionalDependencies": {
+    "loopback-capture": "5.0.0"
+  },
   "devDependencies": {
+    "audiotee": "0.0.7",
     "electron": "45.4.1",
     "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "app.songlens.desktop",
-    "artifactName": "SongLens-${version}-Windows-x64.${ext}",
     "files": [
       "src/**/*",
       "assets/**/*",
@@ -37,24 +41,47 @@
     "asarUnpack": [
       "**/*.node"
     ],
-    "extraResources": [
-      {
-        "from": "vendor/whisper",
-        "to": "whisper",
-        "filter": [
-          "*.dll",
-          "whisper-cli.exe",
-          "LICENSE*.txt"
-        ]
-      }
-    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": "portable",
+      "artifactName": "SongLens-${version}-Windows-x64.${ext}",
+      "extraResources": [
+        { "from": "vendor/whisper", "to": "whisper", "filter": ["*.dll", "whisper-cli.exe", "LICENSE*.txt"] }
+      ]
+    },
+    "mac": {
+      "target": "zip",
+      "icon": "assets/icon.icns",
+      "category": "public.app-category.music",
+      "artifactName": "SongLens-${version}-macOS-${arch}.${ext}",
+      "minimumSystemVersion": "15.0",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSAudioCaptureUsageDescription": "SongLens uses system audio to identify the song you ask it to find."
+      },
+      "extraResources": [
+        {
+          "from": "vendor/whisper",
+          "to": "whisper",
+          "filter": [
+            "whisper-cli",
+            "LICENSE*.txt"
+          ]
+        },
+        {
+          "from": "node_modules/audiotee/bin/audiotee",
+          "to": "audiotee"
+        },
+        {
+          "from": "vendor/audiotee/LICENSE.txt",
+          "to": "audiotee-LICENSE.txt"
+        }
+      ]
+    },
     "npmRebuild": false,
     "portable": {
       "unpackDirName": true
-    },
-    "win": {
-      "icon": "assets/icon.ico",
-      "target": "portable"
     }
   }
 }

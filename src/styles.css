@@ -35,6 +35,7 @@ h1, p { margin: 0; overflow-wrap: anywhere; word-break: keep-all; }
 [data-surface="desktop"] .shell { min-height: 100vh; background: var(--paper); }
 .chrome { height: 52px; display: flex; align-items: center; justify-content: space-between; padding-inline: 30px; }
 [data-surface="desktop"] .chrome { padding-right: 150px; -webkit-app-region: drag; }
+[data-surface="desktop"][data-platform="mac"] .chrome { padding-left: 84px; padding-right: 22px; }
 .brand, .window-actions { display: flex; align-items: center; }
 .brand { gap: 9px; font-size: 18px; font-weight: 750; letter-spacing: -.065em; user-select: none; }
 .brand-mark { width: 20px; height: 20px; border: 6px solid var(--ink); border-radius: 50%; background: var(--accent); box-shadow: inset 0 0 0 2px var(--paper); }

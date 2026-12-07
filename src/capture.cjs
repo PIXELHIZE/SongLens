@@ -1,7 +1,8 @@
-const { LoopbackCapture } = require('loopback-capture');
+const mac = process.platform === 'darwin';
+const Recorder = mac ? require('./mac-capture.cjs').MacCapture : require('loopback-capture').LoopbackCapture;
 
 const SAMPLE_RATE = 48_000;
-const CHANNELS = 2;
+const CHANNELS = mac ? 1 : 2;
 const FRAME_BYTES = CHANNELS * 2;
 const BYTES_PER_SECOND = SAMPLE_RATE * FRAME_BYTES;
 const QUICK_SECONDS = 5;
@@ -35,7 +36,7 @@ function sampleWav(pcm) {
 function capturePlayback({ duration, signal, onFirstSample }) {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
-    const recorder = new LoopbackCapture();
+    const recorder = new Recorder();
     const quickBytes = onFirstSample ? QUICK_SECONDS * BYTES_PER_SECOND : 0;
     const pcm = Buffer.allocUnsafe(quickBytes + duration * BYTES_PER_SECOND);
     let written = 0;
@@ -75,6 +76,10 @@ function capturePlayback({ duration, signal, onFirstSample }) {
 
     function receive(chunk) {
       if (finished) return;
+      if (mac && !written && chunk.length) {
+        clearTimeout(timer);
+        timer = sampleDeadline();
+      }
       const size = Math.min(chunk.length, pcm.length - written);
       chunk.copy(pcm, written, 0, size);
       written += size;
@@ -87,13 +92,19 @@ function capturePlayback({ duration, signal, onFirstSample }) {
 
     function cancel() { finish(signal.reason); }
 
+    function sampleDeadline() {
+      return onFirstSample ? setTimeout(finishQuick, (QUICK_SECONDS + 1) * 1000)
+        : setTimeout(finish, (duration + 3) * 1000);
+    }
+
     try {
       recorder.startSystemAudio(receive);
       started = true;
       signal.addEventListener('abort', cancel, { once: true });
-      timer = onFirstSample ? setTimeout(finishQuick, (QUICK_SECONDS + 1) * 1000) : setTimeout(finish, (duration + 3) * 1000);
+      // The first macOS tap may wait for a user to grant system audio permission.
+      timer = mac ? setTimeout(() => finish(new CaptureError('mac-audio')), 60000) : sampleDeadline();
       errorPoll = setInterval(() => {
-        if (recorder.lastError) finish(new CaptureError('device', recorder.lastError));
+        if (recorder.lastError) finish(new CaptureError(mac ? 'mac-audio' : 'device', recorder.lastError));
       }, 250);
     } catch (cause) {
       finish(new CaptureError('device', cause));

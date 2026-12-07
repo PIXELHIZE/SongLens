@@ -5,6 +5,7 @@ function subscribe(channel, callback) {
 }
 
 contextBridge.exposeInMainWorld('songLens', {
+  platform: process.platform,
   model: () => ipcRenderer.invoke('panel:model'),
   view: (view) => ipcRenderer.invoke('panel:view', view),
   hide: () => ipcRenderer.invoke('panel:hide'),

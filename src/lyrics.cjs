@@ -20,7 +20,7 @@ async function transcribe(audio, directory, model, language, signal) {
     deadline.throwIfAborted();
     await new Promise((resolve, reject) => {
       // The CLI decodes the captured WAV from stdin. Only its token scores and text go to the temp file.
-      const child = spawn(path.join(directory, 'whisper-cli.exe'), [
+      const child = spawn(path.join(directory, process.platform === 'win32' ? 'whisper-cli.exe' : 'whisper-cli'), [
         '-m', model, '-l', language, '-ng', '-np', '-ojf', '-of', output, '-f', '-',
       ], { cwd: directory, windowsHide: true, stdio: ['pipe', 'ignore', 'ignore'] });
       const cancel = () => child.kill();
@@ -105,7 +105,7 @@ function baseTitle(title) {
 async function getJson(url, signal) {
   const response = await fetch(url, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(7000)]),
-    headers: { Accept: 'application/json', 'User-Agent': 'SongLens/1.6 (Windows music recognition)' },
+    headers: { Accept: 'application/json', 'User-Agent': 'SongLens/1.8 (music recognition)' },
   });
   if (!response.ok) throw new Error(url.hostname + ' HTTP ' + response.status);
   return response.json();

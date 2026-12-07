@@ -1,6 +1,6 @@
 const path = require('node:path');
 const { fileURLToPath } = require('node:url');
-const { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, screen, shell, Tray } = require('electron');
+const { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, screen, shell, Tray } = require('electron');
 const { CaptureError } = require('./capture.cjs');
 const { identifyPlayback, NoMatchesFoundError, ShazamNetworkError } = require('./recognize.cjs');
 const { LyricsError } = require('./lyrics.cjs');
@@ -8,7 +8,8 @@ const { readSettings, writeSettings, validateSettings, createShortcutManager } =
 const { createLoginItem, LOGIN_FLAG } = require('./login-item.cjs');
 
 const page = path.join(__dirname, 'index.html');
-const icon = path.join(__dirname, '../assets/icon.ico');
+const mac = process.platform === 'darwin';
+const icon = path.join(__dirname, mac ? '../assets/icon.png' : '../assets/icon.ico');
 const whisperDirectory = app.isPackaged ? path.join(process.resourcesPath, 'whisper') : path.join(__dirname, '../vendor/whisper');
 const surfaces = new Map();
 const draggedPositions = new Map();
@@ -241,7 +242,7 @@ function createSurface(kind) {
     : {
       width: 850, height: 620, minWidth: 620, minHeight: 500,
       backgroundColor: '#f6f5f0', titleBarStyle: 'hidden',
-      titleBarOverlay: { color: '#f6f5f0', symbolColor: '#262823', height: 52 },
+      titleBarOverlay: mac ? false : { color: '#f6f5f0', symbolColor: '#262823', height: 52 },
     };
   const window = new BrowserWindow({
     ...geometry,
@@ -294,6 +295,22 @@ if (app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     settingsFile = path.join(app.getPath('userData'), 'settings.json');
     settings = readSettings(settingsFile);
+    if (mac && app.isPackaged) {
+      const status = () => app.getLoginItemSettings();
+      if (status().wasOpenedAtLogin) openDesktopOnLaunch = false;
+      loginItem = {
+        enabled: () => status().openAtLogin,
+        set: on => app.setLoginItemSettings({ openAtLogin: on }),
+      };
+      const marker = path.join(app.getPath('userData'), 'mac-login-initialized.json');
+      const fs = require('node:fs');
+      if (app.isInApplicationsFolder() && !fs.existsSync(marker)) {
+        try {
+          if (status().status === 'not-registered') loginItem.set(true);
+          writeSettings(marker, true);
+        } catch (error) { console.error('macOS login item:', error.message); }
+      }
+    }
     if (app.isPackaged && process.platform === 'win32') {
       loginItem = createLoginItem(app, process.env.PORTABLE_EXECUTABLE_FILE || process.execPath,
         path.join(app.getPath('userData'), 'login-item-path.json'));
@@ -308,7 +325,7 @@ if (app.requestSingleInstanceLock()) {
     session.setPermissionCheckHandler(() => false);
     shortcuts.start(settings);
 
-    tray = new Tray(icon);
+    tray = new Tray(mac ? nativeImage.createFromPath(icon).resize({ width: 18, height: 18 }) : icon);
     tray.setToolTip('SongLens');
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'SongLens 열기', click: () => showSurface(surfaces.get('desktop')) },
@@ -318,6 +335,10 @@ if (app.requestSingleInstanceLock()) {
       { label: '종료', click: () => app.quit() },
     ]));
     tray.on('click', toggleOverlay);
+  });
+  app.on('activate', (_event, hasVisibleWindows) => {
+    const desktop = surfaces.get('desktop');
+    if (!hasVisibleWindows && desktop?.ready) showSurface(desktop);
   });
   app.on('before-quit', () => {
     quitting = true;
